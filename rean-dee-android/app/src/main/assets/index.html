@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1967D2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="เรียนดี" />
+  <title>เรียนดี — แอปจัดการตารางเรียนและงานที่ต้องทำ</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%231967D2'/%3E%3Cpath d='M32 46l32-14 32 14-32 14-32-14z' fill='%23ffffff'/%3E%3Cpath d='M44 56v22c0 8 9 14 20 14s20-6 20-14V56L64 65 44 56z' fill='%23dbeafe'/%3E%3Crect x='92' y='48' width='6' height='32' rx='3' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --brand-blue: #1967D2;
+      --brand-blue-dark: #1557B0;
+      --brand-blue-soft: #EAF2FE;
+      --surface-bg: #F4F7FB;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #E8EFF7;
+      color: #1A202C;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background-color: var(--surface-bg);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 60px rgba(15, 23, 42, 0.12);
+    }
+
+    @media (max-width: 480px) {
+      body {
+        background-color: var(--surface-bg);
+      }
+      .app-shell {
+        max-width: 100%;
+        box-shadow: none;
+      }
+    }
+
+    .card-soft {
+      background: #FFFFFF;
+      border-radius: 18px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.045);
+      border: 1px solid rgba(226, 232, 240, 0.7);
+    }
+
+    .section-line {
+      height: 1px;
+      background: linear-gradient(90deg, #CBD5E1 0%, rgba(203, 213, 225, 0.25) 100%);
+      flex: 1;
+    }
+
+    .fab-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #2575FC 0%, #1967D2 100%);
+      box-shadow: 0 8px 20px rgba(25, 103, 210, 0.38), 0 0 0 5px #FFFFFF;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .fab-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 10px 24px rgba(25, 103, 210, 0.45), 0 0 0 5px #FFFFFF;
+    }
+
+    .fab-btn:active {
+      transform: scale(0.95);
+    }
+
+    .custom-checkbox {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 2px solid #2563EB;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+      background: #FFFFFF;
+      cursor: pointer;
+    }
+
+    .custom-checkbox.checked {
+      background: #2563EB;
+      border-color: #2563EB;
+    }
+
+    .modal-backdrop {
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(3px);
+      animation: fadeIn 0.18s ease;
+    }
+
+    .sheet-panel {
+      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .drawer-panel {
+      animation: slideRight 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(28px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes slideRight {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(0); }
+    }
+
+    .toast-enter {
+      animation: toastPop 0.22s ease;
+    }
+
+    @keyframes toastPop {
+      from { transform: translate(-50%, 16px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-slate-200/80 px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <button id="btnOpenDrawer" type="button" aria-label="เปิดเมนู" class="w-10 h-10 -ml-1.5 rounded-xl flex items-center justify-center text-[#1967D2] hover:bg-blue-50 active:bg-blue-100 transition">
+          <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+        <h1 class="text-[24px] font-extrabold tracking-tight text-[#1967D2] leading-none select-none">เรียนดี</h1>
+      </div>
+
+      <div class="flex items-center gap-1 relative">
+        <button id="btnNotifications" type="button" aria-label="การแจ้งเตือน" class="relative w-10 h-10 rounded-xl flex items-center justify-center text-[#1967D2] hover:bg-blue-50 active:bg-blue-100 transition">
+          <i data-lucide="bell" class="w-[22px] h-[22px]"></i>
+          <span id="notifDot" class="hidden absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-orange-500 ring-2 ring-white"></span>
+        </button>
+        <button id="btnMoreMenu" type="button" aria-label="ตัวเลือกเพิ่มเติม" class="w-10 h-10 -mr-1.5 rounded-xl flex items-center justify-center text-[#1967D2] hover:bg-blue-50 active:bg-blue-100 transition">
+          <i data-lucide="more-vertical" class="w-[22px] h-[22px]"></i>
+        </button>
+
+        <!-- Dropdown Menu -->
+        <div id="moreDropdown" class="hidden absolute right-0 top-12 w-52 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-30">
+          <button id="menuAddClass" type="button" class="w-full px-4 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-[#1967D2] flex items-center gap-2.5">
+            <i data-lucide="book-open" class="w-4 h-4 text-[#1967D2]"></i>
+            เพิ่มคาบเรียนใหม่
+          </button>
+          <button id="menuAddTask" type="button" class="w-full px-4 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-[#1967D2] flex items-center gap-2.5">
+            <i data-lucide="check-square" class="w-4 h-4 text-[#1967D2]"></i>
+            เพิ่มงานที่ต้องทำ
+          </button>
+          <button id="menuToggleCompleted" type="button" class="w-full px-4 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-[#1967D2] flex items-center gap-2.5">
+            <i data-lucide="eye" class="w-4 h-4 text-slate-500"></i>
+            <span id="menuToggleCompletedText">ซ่อนงานที่เสร็จแล้ว</span>
+          </button>
+          <div class="my-1 border-t border-slate-100"></div>
+          <button id="menuInstallGuide" type="button" class="w-full px-4 py-2.5 text-left text-sm font-medium text-[#1967D2] hover:bg-blue-50 flex items-center gap-2.5">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+            วิธีติดตั้งลงมือถือ
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-4 pt-4 pb-28 overflow-y-auto" id="mainContent">
+      <!-- VIEW 1: HOME (หน้าแรก) -->
+      <section id="viewHome" class="space-y-5">
+        <!-- Today Summary -->
+        <div class="px-0.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="todayHeaderText" class="text-[20px] font-bold text-slate-900 tracking-tight">วันนี้ • 12 ธ.ค. 2569</h2>
+            <span id="studentBadge" class="hidden text-xs font-semibold text-[#1967D2] bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-full"></span>
+          </div>
+          <p id="pendingSummaryText" class="text-[15px] text-slate-500 mt-0.5 font-medium">มีงานค้าง 3 รายการ</p>
+        </div>
+
+        <!-- Today's Classes -->
+        <div>
+          <div class="flex items-center gap-2.5 mb-3">
+            <span class="text-xl leading-none" aria-hidden="true">📚</span>
+            <h3 class="text-[17px] font-bold text-slate-800 whitespace-nowrap">คาบเรียนวันนี้</h3>
+            <div class="section-line"></div>
+            <button id="btnQuickAddClass" type="button" class="text-xs font-semibold text-[#1967D2] hover:underline whitespace-nowrap">+ เพิ่ม</button>
+          </div>
+          <div id="homeClassesList" class="space-y-3"></div>
+        </div>
+
+        <!-- Tasks / Homework -->
+        <div>
+          <div class="flex items-center gap-2.5 mb-3">
+            <span class="text-xl leading-none" aria-hidden="true">📝</span>
+            <h3 class="text-[17px] font-bold text-slate-800 whitespace-nowrap">งานที่ต้องทำ</h3>
+            <div class="section-line"></div>
+            <button id="btnQuickAddTask" type="button" class="text-xs font-semibold text-[#1967D2] hover:underline whitespace-nowrap">+ เพิ่ม</button>
+          </div>
+
+          <!-- Filter pills -->
+          <div class="flex items-center gap-1.5 mb-2.5">
+            <button type="button" data-task-filter="all" class="task-filter-btn px-3 py-1 rounded-full text-xs font-semibold transition bg-[#1967D2] text-white">ทั้งหมด</button>
+            <button type="button" data-task-filter="pending" class="task-filter-btn px-3 py-1 rounded-full text-xs font-semibold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">ค้างส่ง</button>
+            <button type="button" data-task-filter="done" class="task-filter-btn px-3 py-1 rounded-full text-xs font-semibold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">เสร็จแล้ว</button>
+          </div>
+
+          <div class="card-soft overflow-hidden" id="homeTasksCard">
+            <div id="homeTasksList" class="divide-y divide-slate-100"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: CALENDAR & TIMETABLE (ปฏิทิน) -->
+      <section id="viewCalendar" class="hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-[20px] font-bold text-slate-900">ปฏิทิน & ตารางเรียน</h2>
+            <p class="text-xs text-slate-500 mt-0.5">ดูคาบเรียนรายวันและกำหนดส่งงานรายเดือน</p>
+          </div>
+          <div class="inline-flex bg-white rounded-xl p-1 border border-slate-200 shadow-sm">
+            <button id="calModeTimetable" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1967D2] text-white transition">ตารางเรียน</button>
+            <button id="calModeMonth" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">ปฏิทินงาน</button>
+          </div>
+        </div>
+
+        <!-- Weekly Timetable Mode -->
+        <div id="timetablePanel" class="space-y-4">
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1" id="weekdayTabs"></div>
+          <div class="flex items-center justify-between px-0.5">
+            <h3 id="selectedWeekdayTitle" class="text-[16px] font-bold text-slate-800">วันจันทร์</h3>
+            <button id="btnAddClassForDay" type="button" class="text-xs font-semibold text-[#1967D2] bg-blue-50 px-3 py-1.5 rounded-full hover:bg-blue-100 transition">+ เพิ่มคาบวันนี้</button>
+          </div>
+          <div id="weekdayClassesList" class="space-y-3"></div>
+        </div>
+
+        <!-- Monthly Task Calendar Mode -->
+        <div id="monthPanel" class="hidden space-y-4">
+          <div class="card-soft p-4">
+            <div class="flex items-center justify-between mb-3">
+              <button id="btnPrevMonth" type="button" aria-label="เดือนก่อนหน้า" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-600">
+                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+              </button>
+              <h3 id="monthYearLabel" class="text-[16px] font-bold text-slate-800">ธันวาคม 2569</h3>
+              <button id="btnNextMonth" type="button" aria-label="เดือนถัดไป" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-600">
+                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+              </button>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-1.5">
+              <div>อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div>ส</div>
+            </div>
+            <div id="monthDaysGrid" class="grid grid-cols-7 gap-1 text-center"></div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h4 id="selectedDateTasksTitle" class="text-sm font-bold text-slate-700">งานในวันที่เลือก</h4>
+              <button id="btnAddTaskForDate" type="button" class="text-xs font-semibold text-[#1967D2] hover:underline">+ เพิ่มงานวันนี้</button>
+            </div>
+            <div class="card-soft overflow-hidden">
+              <div id="selectedDateTasksList" class="divide-y divide-slate-100"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: SETTINGS (ตั้งค่า) -->
+      <section id="viewSettings" class="hidden space-y-4">
+        <div>
+          <h2 class="text-[20px] font-bold text-slate-900">ตั้งค่า</h2>
+          <p class="text-xs text-slate-500 mt-0.5">ปรับแต่งข้อมูลนักเรียนและการติดตั้งแอป</p>
+        </div>
+
+        <!-- Profile Card -->
+        <div class="card-soft p-4 space-y-3">
+          <div class="flex items-center gap-2 text-sm font-bold text-slate-800">
+            <i data-lucide="user-round" class="w-4 h-4 text-[#1967D2]"></i>
+            ข้อมูลผู้ใช้งาน
+          </div>
+          <div class="grid grid-cols-1 gap-3">
+            <div>
+              <label for="inputStudentName" class="block text-xs font-medium text-slate-500 mb-1">ชื่อเล่น / ชื่อนักเรียน</label>
+              <input id="inputStudentName" type="text" placeholder="เช่น น้องต้นกล้า" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1967D2]" />
+            </div>
+            <div>
+              <label for="inputStudentClass" class="block text-xs font-medium text-slate-500 mb-1">ระดับชั้น / ห้อง</label>
+              <input id="inputStudentClass" type="text" placeholder="เช่น ม.4/1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1967D2]" />
+            </div>
+            <button id="btnSaveProfile" type="button" class="w-full py-2.5 rounded-xl bg-[#1967D2] hover:bg-[#1557B0] text-white text-sm font-semibold transition">บันทึกข้อมูล</button>
+          </div>
+        </div>
+
+        <!-- Install PWA Card -->
+        <div class="card-soft p-4 space-y-3 border-blue-100 bg-gradient-to-br from-white to-blue-50/50">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2 text-sm font-bold text-[#1967D2]">
+              <i data-lucide="smartphone" class="w-4 h-4"></i>
+              ติดตั้งลงหน้าจอมือถือ (PWA)
+            </div>
+            <span class="text-[11px] font-semibold bg-blue-100 text-[#1967D2] px-2 py-0.5 rounded-full">พร้อมใช้งาน</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            แอปนี้บันทึกข้อมูลไว้ในเครื่องอัตโนมัติ และสามารถเพิ่มเป็นไอคอนบนหน้าจอมือถือเพื่อเปิดใช้งานแบบเต็มจอได้ทันที
+          </p>
+          <button id="btnPwaInstall" type="button" class="hidden w-full py-2.5 rounded-xl bg-[#1967D2] hover:bg-[#1557B0] text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            ติดตั้งแอป “เรียนดี” ลงเครื่อง
+          </button>
+          <button id="btnOpenInstallModal" type="button" class="w-full py-2.5 rounded-xl bg-white border border-blue-200 text-[#1967D2] hover:bg-blue-50 text-sm font-semibold transition">
+            ดูขั้นตอนการติดตั้งบน Android / iOS
+          </button>
+        </div>
+
+        <!-- Preferences -->
+        <div class="card-soft divide-y divide-slate-100">
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-semibold text-slate-800">แสดงงานที่ทำเสร็จแล้วในหน้าแรก</div>
+              <div class="text-xs text-slate-500">แสดงรายการที่มีเครื่องหมายถูก ✓ เสร็จแล้ว</div>
+            </div>
+            <button id="toggleShowCompleted" type="button" role="switch" aria-checked="true" class="w-12 h-7 rounded-full bg-[#1967D2] p-1 transition flex items-center justify-end">
+              <span class="w-5 h-5 rounded-full bg-white shadow"></span>
+            </button>
+          </div>
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-semibold text-slate-800">สำรองข้อมูล (Backup)</div>
+              <div class="text-xs text-slate-500">ดาวน์โหลดหรือนำเข้าไฟล์ JSON</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnExportData" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">ส่งออก</button>
+              <label for="inputImportFile" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-[#1967D2] cursor-pointer transition">นำเข้า</label>
+              <input id="inputImportFile" type="file" accept="application/json" class="hidden" />
+            </div>
+          </div>
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-semibold text-rose-600">รีเซ็ตข้อมูลเริ่มต้น</div>
+              <div class="text-xs text-slate-500">คืนค่าคาบเรียนและงานตัวอย่าง</div>
+            </div>
+            <button id="btnResetData" type="button" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-600 transition">รีเซ็ต</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar with Centered Floating + Button -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-20 bg-white border-t border-slate-200/80 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+      <div class="relative h-[68px] px-4 grid grid-cols-5 items-center">
+        <!-- Home Tab -->
+        <button id="navHome" type="button" data-nav="home" class="nav-tab flex flex-col items-center justify-center gap-0.5 text-[#1967D2]">
+          <i data-lucide="home" class="w-[22px] h-[22px]"></i>
+          <span class="text-[11px] font-semibold">หน้าแรก</span>
+        </button>
+
+        <!-- Calendar Tab -->
+        <button id="navCalendar" type="button" data-nav="calendar" class="nav-tab flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-slate-800">
+          <i data-lucide="calendar" class="w-[22px] h-[22px]"></i>
+          <span class="text-[11px] font-medium">ปฏิทิน</span>
+        </button>
+
+        <!-- Center FAB Spacer & Button -->
+        <div class="flex items-center justify-center">
+          <button id="btnFabAdd" type="button" aria-label="เพิ่มคาบเรียนหรืองานใหม่" class="fab-btn -mt-9 flex items-center justify-center text-white">
+            <i data-lucide="plus" class="w-7 h-7 stroke-[2.5]"></i>
+          </button>
+        </div>
+
+        <!-- Empty balanced slot or Quick Stats? Keep exact clean spacing matching mockup -->
+        <div></div>
+
+        <!-- Settings Tab -->
+        <button id="navSettings" type="button" data-nav="settings" class="nav-tab flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-slate-800">
+          <i data-lucide="settings" class="w-[22px] h-[22px]"></i>
+          <span class="text-[11px] font-medium">ตั้งค่า</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Slide-Over Drawer -->
+    <div id="drawerBackdrop" class="hidden fixed inset-0 z-40 modal-backdrop flex">
+      <div class="drawer-panel w-72 max-w-[82vw] bg-white h-full shadow-2xl flex flex-col">
+        <div class="p-5 bg-gradient-to-br from-[#1967D2] to-[#2575FC] text-white">
+          <div class="flex items-center justify-between">
+            <div class="text-2xl font-extrabold tracking-tight">เรียนดี</div>
+            <button id="btnCloseDrawer" type="button" aria-label="ปิดเมนู" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <p id="drawerUserSummary" class="text-xs text-blue-100 mt-2">ผู้ช่วยจัดตารางเรียนและงานที่ต้องทำ</p>
+        </div>
+
+        <div class="p-3 flex-1 space-y-1">
+          <button type="button" data-drawer-nav="home" class="drawer-nav-btn w-full px-3.5 py-2.5 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#1967D2] flex items-center gap-3">
+            <i data-lucide="home" class="w-4 h-4 text-[#1967D2]"></i>
+            หน้าแรก (วันนี้)
+          </button>
+          <button type="button" data-drawer-nav="calendar" class="drawer-nav-btn w-full px-3.5 py-2.5 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#1967D2] flex items-center gap-3">
+            <i data-lucide="calendar-days" class="w-4 h-4 text-[#1967D2]"></i>
+            ปฏิทิน & ตารางเรียน
+          </button>
+          <button type="button" data-drawer-nav="settings" class="drawer-nav-btn w-full px-3.5 py-2.5 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#1967D2] flex items-center gap-3">
+            <i data-lucide="settings" class="w-4 h-4 text-[#1967D2]"></i>
+            ตั้งค่า & สำรองข้อมูล
+          </button>
+          <div class="my-2 border-t border-slate-100"></div>
+          <button id="drawerAddClass" type="button" class="w-full px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-3">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i>
+            เพิ่มคาบเรียน
+          </button>
+          <button id="drawerAddTask" type="button" class="w-full px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-3">
+            <i data-lucide="list-plus" class="w-4 h-4 text-orange-500"></i>
+            เพิ่มงานที่ต้องทำ
+          </button>
+        </div>
+
+        <div class="p-4 border-t border-slate-100 text-xs text-slate-400 flex items-center justify-between">
+          <span>เรียนดี v1.0</span>
+          <span>บันทึกในเครื่องอัตโนมัติ</span>
+        </div>
+      </div>
+      <div id="drawerOutside" class="flex-1"></div>
+    </div>
+
+    <!-- Add / Edit Modal (Task or Class) -->
+    <div id="editorModal" class="hidden fixed inset-0 z-40 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="sheet-panel w-full max-w-[440px] bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4">
+          <h3 id="editorModalTitle" class="text-lg font-bold text-slate-900">เพิ่มรายการใหม่</h3>
+          <button id="btnCloseEditor" type="button" aria-label="ปิดหน้าต่าง" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Mode Switcher (hidden when editing existing item) -->
+        <div id="editorTypeTabs" class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl mb-4">
+          <button id="tabEditorTask" type="button" class="py-2 rounded-lg text-sm font-semibold bg-white text-[#1967D2] shadow-sm transition">📝 งานที่ต้องทำ</button>
+          <button id="tabEditorClass" type="button" class="py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition">📚 คาบเรียน</button>
+        </div>
+
+        <!-- Task Form -->
+        <form id="taskForm" class="space-y-3.5">
+          <input type="hidden" id="taskEditId" />
+          <div>
+            <label for="taskTitle" class="block text-xs font-semibold text-slate-600 mb-1">ชื่องาน / การบ้าน *</label>
+            <input id="taskTitle" type="text" required placeholder="เช่น รายงานวิทยาศาสตร์, ทำแบบฝึกหัดบทที่ 3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1967D2]" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="taskDueDate" class="block text-xs font-semibold text-slate-600 mb-1">วันกำหนดส่ง *</label>
+              <input id="taskDueDate" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1967D2]" />
+            </div>
+            <div>
+              <label for="taskDueTime" class="block text-xs font-semibold text-slate-600 mb-1">เวลา *</label>
+              <input id="taskDueTime" type="time" required value="18:00" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1967D2]" />
+            </div>
+          </div>
+          <div>
+            <label for="taskNote" class="block text-xs font-semibold text-slate-600 mb-1">รายละเอียดเพิ่มเติม (ไม่บังคับ)</label>
+            <input id="taskNote" type="text" placeholder="เช่น ส่งที่โต๊ะครูหน้าห้องพักครู" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1967D2]" />
+          </div>
+          <div class="flex items-center gap-2 pt-2">
+            <button id="btnDeleteTask" type="button" class="hidden px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-semibold transition">ลบ</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1967D2] hover:bg-[#1557B0] text-white text-sm font-semibold shadow-sm transition">บันทึกงาน</button>
+          </div>
+        </form>
+
+        <!-- Class Form -->
+        <form id="classForm" class="hidden space-y-3.5">
+          <input type="hidden" id="classEditId" />
+          <div>
+            <label for="classSubject" class="block text-xs font-semibold text-slate-600 mb-1">ชื่อวิชา *</label>
+            <input id="classSubject" type="text" required placeholder="เช่น คณิตศาสตร์, ภาษาอังกฤษ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1967D2]" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="classTime" class="block text-xs font-semibold text-slate-600 mb-1">เวลาเริ่มเรียน *</label>
+              <input id="classTime" type="time" required value="08:30" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1967D2]" />
+            </div>
+            <div>
+              <label for="classDay" class="block text-xs font-semibold text-slate-600 mb-1">วันเรียน *</label>
+              <select id="classDay" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1967D2]">
+                <option value="0">วันอาทิตย์</option>
+                <option value="1">วันจันทร์</option>
+                <option value="2">วันอังคาร</option>
+                <option value="3">วันพุธ</option>
+                <option value="4">วันพฤหัสบดี</option>
+                <option value="5">วันศุกร์</option>
+                <option value="6">วันเสาร์</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="classRoom" class="block text-xs font-semibold text-slate-600 mb-1">ห้องเรียน / สถานที่ *</label>
+            <input id="classRoom" type="text" required placeholder="เช่น ห้อง 301, อาคารวิทย์ 2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1967D2]" />
+          </div>
+          <div class="flex items-center gap-2 pt-2">
+            <button id="btnDeleteClass" type="button" class="hidden px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-semibold transition">ลบ</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1967D2] hover:bg-[#1557B0] text-white text-sm font-semibold shadow-sm transition">บันทึกคาบเรียน</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Notifications Modal -->
+    <div id="notifModal" class="hidden fixed inset-0 z-40 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="sheet-panel w-full max-w-[440px] bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[80vh] flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="bell-ring" class="w-5 h-5 text-[#1967D2]"></i>
+            <h3 class="text-lg font-bold text-slate-900">การแจ้งเตือน</h3>
+          </div>
+          <button id="btnCloseNotif" type="button" aria-label="ปิดการแจ้งเตือน" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div id="notifList" class="space-y-2.5 overflow-y-auto pr-0.5"></div>
+      </div>
+    </div>
+
+    <!-- Install Guide Modal -->
+    <div id="installModal" class="hidden fixed inset-0 z-40 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="sheet-panel w-full max-w-[440px] bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-slate-900">วิธีติดตั้งแอป “เรียนดี” ลงมือถือ</h3>
+          <button id="btnCloseInstall" type="button" aria-label="ปิด" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="space-y-3 text-sm text-slate-600">
+          <div class="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-100">
+            <div class="font-bold text-[#1967D2] mb-1">📱 Android (Google Chrome)</div>
+            <ol class="list-decimal list-inside space-y-1 text-xs leading-relaxed">
+              <li>เปิดลิงก์เว็บแอปด้วยเบราว์เซอร์ Chrome</li>
+              <li>แตะปุ่มเมนู <strong>⋮</strong> มุมขวาบน</li>
+              <li>เลือก <strong>“เพิ่มลงในหน้าจอหลัก”</strong> หรือ <strong>“ติดตั้งแอป”</strong></li>
+            </ol>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <div class="font-bold text-slate-800 mb-1">🍎 iPhone / iPad (Safari)</div>
+            <ol class="list-decimal list-inside space-y-1 text-xs leading-relaxed">
+              <li>เปิดลิงก์เว็บแอปด้วย Safari</li>
+              <li>แตะปุ่ม <strong>แชร์ (Share)</strong> ด้านล่าง</li>
+              <li>เลื่อนลงแล้วเลือก <strong>“เพิ่มไปยังหน้าจอโฮม”</strong> (Add to Home Screen)</li>
+            </ol>
+          </div>
+        </div>
+        <button id="btnConfirmInstallClose" type="button" class="w-full py-2.5 rounded-xl bg-[#1967D2] hover:bg-[#1557B0] text-white text-sm font-semibold transition">เข้าใจแล้ว</button>
+      </div>
+    </div>
+
+    <!-- Confirm Reset Modal -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+      <div class="sheet-panel w-full max-w-xs bg-white rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="text-center space-y-1.5">
+          <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+            <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">รีเซ็ตข้อมูลทั้งหมด?</h3>
+          <p class="text-xs text-slate-500">คาบเรียนและงานที่คุณเพิ่มไว้จะถูกแทนที่ด้วยข้อมูลตัวอย่างเริ่มต้น</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnCancelReset" type="button" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">ยกเลิก</button>
+          <button id="btnConfirmReset" type="button" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition">รีเซ็ตเลย</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'reandee_app_state_v1';
+      const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const THAI_MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+      const THAI_DAYS_SHORT = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+      const THAI_DAYS_FULL = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
+
+      function toISODate(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function addDays(base, offset) {
+        const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+        return d;
+      }
+
+      function getNextSaturday(base) {
+        const day = base.getDay();
+        const diff = (6 - day + 7) % 7;
+        return addDays(base, diff === 0 ? 7 : diff);
+      }
+
+      function createDefaultState() {
+        const now = new Date();
+        const todayDow = now.getDay();
+        const tomorrowISO = toISODate(addDays(now, 1));
+        const nextSatISO = toISODate(getNextSaturday(now));
+        const in3DaysISO = toISODate(addDays(now, 3));
+        const todayISO = toISODate(now);
+
+        return {
+          profile: { name: '', className: '' },
+          settings: { showCompleted: true },
+          classes: [
+            { id: 'c1', subject: 'คณิตศาสตร์', time: '08:30', room: 'ห้อง 301', day: todayDow },
+            { id: 'c2', subject: 'ภาษาอังกฤษ', time: '10:30', room: 'ห้อง 205', day: todayDow },
+            { id: 'c3', subject: 'วิทยาศาสตร์', time: '13:30', room: 'ห้องปฏิบัติการ 2', day: (todayDow + 1) % 7 },
+            { id: 'c4', subject: 'ภาษาไทย', time: '09:30', room: 'ห้อง 104', day: (todayDow + 2) % 7 }
+          ],
+          tasks: [
+            {
+              id: 't1',
+              title: 'รายงานวิทยาศาสตร์',
+              dueDate: tomorrowISO,
+              dueTime: '18:00',
+              note: 'ส่งเป็นรูปเล่มพร้อมใบปะหน้า',
+              completed: false
+            },
+            {
+              id: 't2',
+              title: 'ทำการบ้านคณิต',
+              dueDate: nextSatISO,
+              dueTime: '23:59',
+              note: '',
+              completed: false
+            },
+            {
+              id: 't3',
+              title: 'สรุปคำศัพท์ภาษาอังกฤษ',
+              dueDate: in3DaysISO,
+              dueTime: '16:00',
+              note: 'บทที่ 4 จำนวน 20 คำ',
+              completed: false
+            },
+            {
+              id: 't4',
+              title: 'อ่านหนังสือก่อนสอบ',
+              dueDate: todayISO,
+              dueTime: '20:00',
+              note: '',
+              completed: true
+            }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.classes) || !Array.isArray(parsed.tasks)) {
+            return createDefaultState();
+          }
+          return {
+            profile: parsed.profile || { name: '', className: '' },
+            settings: parsed.settings || { showCompleted: true },
+            classes: parsed.classes,
+            tasks: parsed.tasks
+          };
+        } catch (e) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Storage unavailable in restricted context
+        }
+      }
+
+      let state = loadState();
+      let currentTab = 'home';
+      let currentTaskFilter = 'all';
+      let calendarMode = 'timetable';
+      let selectedWeekday = new Date().getDay();
+      let calViewYear = new Date().getFullYear();
+      let calViewMonth = new Date().getMonth();
+      let selectedCalDateISO = toISODate(new Date());
+      let deferredInstallPrompt = null;
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden', 'toast-enter');
+        void el.offsetWidth;
+        el.classList.add('toast-enter');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      function escapeHTML(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatThaiDateShort(dateObj) {
+        const d = dateObj.getDate();
+        const m = THAI_MONTHS_SHORT[dateObj.getMonth()];
+        const y = dateObj.getFullYear() + 543;
+        return `${d} ${m} ${y}`;
+      }
+
+      function formatTaskDueBadge(task) {
+        const today = new Date();
+        const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const parts = (task.dueDate || '').split('-').map(Number);
+        if (parts.length !== 3) return { short: task.dueTime || '', full: task.dueTime || '', overdue: false };
+        const due = new Date(parts[0], parts[1] - 1, parts[2]);
+        const diffDays = Math.round((due - todayStart) / 86400000);
+        const timeStr = task.dueTime || '23:59';
+
+        if (diffDays < 0) {
+          return { short: `เลยกำหนด`, full: `เลยกำหนด (${due.getDate()} ${THAI_MONTHS_SHORT[due.getMonth()]} ${timeStr})`, overdue: true };
+        }
+        if (diffDays === 0) {
+          return { short: `วันนี้ ${timeStr}`, full: `วันนี้ ${timeStr}`, overdue: false };
+        }
+        if (diffDays === 1) {
+          return { short: `พรุ่งนี้ ${timeStr}`, full: `พรุ่งนี้ ${timeStr}`, overdue: false };
+        }
+        if (diffDays <= 6) {
+          const dayShort = THAI_DAYS_SHORT[due.getDay()];
+          return { short: `${dayShort}นี้ ${timeStr}`, full: `${THAI_DAYS_FULL[due.getDay()]} ${timeStr}`, overdue: false };
+        }
+        const shortDate = `${due.getDate()} ${THAI_MONTHS_SHORT[due.getMonth()]}`;
+        return { short: `${shortDate} ${timeStr}`, full: `${shortDate} ${timeStr}`, overdue: false };
+      }
+
+      function renderIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function createClassCardHTML(cls) {
+        return `
+          <div data-edit-class="${escapeHTML(cls.id)}" class="card-soft px-4 py-3.5 flex items-center gap-3.5 cursor-pointer hover:border-blue-200 hover:shadow-md active:scale-[0.99] transition">
+            <div class="w-12 h-12 rounded-full bg-[#EAF2FE] flex items-center justify-center text-[#1967D2] flex-shrink-0">
+              <i data-lucide="clock" class="w-6 h-6 stroke-[2]"></i>
+            </div>
+            <div class="w-[62px] flex flex-col items-center justify-center flex-shrink-0 border-r border-slate-100 pr-3">
+              <span class="text-[17px] font-bold text-[#1967D2] tabular-nums leading-tight">${escapeHTML(cls.time)}</span>
+              <span class="w-2 h-2 rounded-full bg-[#1967D2] mt-1.5"></span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="text-[17px] font-bold text-slate-900 truncate leading-snug">${escapeHTML(cls.subject)}</div>
+              <div class="flex items-center gap-1 text-[13px] text-slate-500 mt-0.5">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i>
+                <span class="truncate">${escapeHTML(cls.room)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function createTaskRowHTML(task) {
+        const dueInfo = formatTaskDueBadge(task);
+        const isDone = Boolean(task.completed);
+        const subtitle = !isDone && task.note
+          ? `<div class="text-[12px] text-slate-500 truncate mt-0.5">(กำหนดส่ง: ${escapeHTML(dueInfo.full)})</div>`
+          : (!isDone && dueInfo.short.startsWith('พรุ่งนี้')
+            ? `<div class="text-[12px] text-slate-500 truncate mt-0.5">(กำหนดส่ง: ${escapeHTML(dueInfo.full)})</div>`
+            : '');
+
+        const rightBadge = isDone
+          ? `<div class="flex items-center gap-1 text-emerald-600 text-[13px] font-semibold whitespace-nowrap flex-shrink-0">
+               <i data-lucide="check" class="w-4 h-4 stroke-[2.5]"></i>
+               <span>เสร็จแล้ว</span>
+             </div>`
+          : `<div class="flex items-center gap-1 ${dueInfo.overdue ? 'text-rose-600' : 'text-[#D97706]'} text-[13px] font-semibold whitespace-nowrap flex-shrink-0">
+               <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+               <span>${escapeHTML(dueInfo.short)}</span>
+             </div>`;
+
+        return `
+          <div class="px-4 py-3.5 flex items-center gap-3 hover:bg-slate-50/70 transition">
+            <button type="button" data-toggle-task="${escapeHTML(task.id)}" aria-label="${isDone ? 'ยกเลิกเสร็จแล้ว' : 'ทำเครื่องหมายเสร็จแล้ว'}" class="custom-checkbox ${isDone ? 'checked' : ''}">
+              ${isDone ? '<i data-lucide="check" class="w-4 h-4 text-white stroke-[3]"></i>' : ''}
+            </button>
+            <div data-edit-task="${escapeHTML(task.id)}" class="flex-1 min-w-0 cursor-pointer">
+              <div class="text-[15.5px] font-semibold ${isDone ? 'text-slate-400 line-through' : 'text-slate-900'} truncate leading-snug">${escapeHTML(task.title)}</div>
+              ${subtitle}
+            </div>
+            <div data-edit-task="${escapeHTML(task.id)}" class="cursor-pointer">
+              ${rightBadge}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderHome() {
+        const now = new Date();
+        const todayDow = now.getDay();
+        document.getElementById('todayHeaderText').textContent = `วันนี้ • ${formatThaiDateShort(now)}`;
+
+        const badge = document.getElementById('studentBadge');
+        if (state.profile.name || state.profile.className) {
+          badge.textContent = [state.profile.name, state.profile.className].filter(Boolean).join(' • ');
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+
+        const pendingCount = state.tasks.filter(t => !t.completed).length;
+        const summaryEl = document.getElementById('pendingSummaryText');
+        summaryEl.textContent = pendingCount > 0 ? `มีงานค้าง ${pendingCount} รายการ` : 'ไม่มีงานค้าง เยี่ยมมาก!';
+
+        const notifDot = document.getElementById('notifDot');
+        notifDot.classList.toggle('hidden', pendingCount === 0);
+
+        // Today's classes
+        const todayClasses = state.classes
+          .filter(c => Number(c.day) === todayDow)
+          .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+        const classesContainer = document.getElementById('homeClassesList');
+        if (todayClasses.length === 0) {
+          classesContainer.innerHTML = `
+            <div class="card-soft p-5 text-center space-y-2">
+              <div class="text-sm font-semibold text-slate-600">ยังไม่มีคาบเรียนสำหรับวันนี้</div>
+              <button type="button" id="btnEmptyAddClass" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1967D2] bg-blue-50 hover:bg-blue-100 px-3.5 py-2 rounded-full transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> เพิ่มคาบเรียนวันนี้
+              </button>
+            </div>
+          `;
+        } else {
+          classesContainer.innerHTML = todayClasses.map(createClassCardHTML).join('');
+        }
+
+        // Tasks
+        let visibleTasks = [...state.tasks];
+        if (currentTaskFilter === 'pending') {
+          visibleTasks = visibleTasks.filter(t => !t.completed);
+        } else if (currentTaskFilter === 'done') {
+          visibleTasks = visibleTasks.filter(t => t.completed);
+        } else if (!state.settings.showCompleted) {
+          visibleTasks = visibleTasks.filter(t => !t.completed);
+        }
+
+        visibleTasks.sort((a, b) => {
+          if (a.completed !== b.completed) return a.completed ? 1 : -1;
+          return `${a.dueDate} ${a.dueTime}`.localeCompare(`${b.dueDate} ${b.dueTime}`);
+        });
+
+        const tasksContainer = document.getElementById('homeTasksList');
+        if (visibleTasks.length === 0) {
+          tasksContainer.innerHTML = `
+            <div class="p-6 text-center space-y-2">
+              <div class="text-sm font-semibold text-slate-500">ไม่มีรายการงานในหมวดนี้</div>
+              <button type="button" id="btnEmptyAddTask" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1967D2] bg-blue-50 hover:bg-blue-100 px-3.5 py-2 rounded-full transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> เพิ่มงานที่ต้องทำ
+              </button>
+            </div>
+          `;
+        } else {
+          tasksContainer.innerHTML = visibleTasks.map(createTaskRowHTML).join('');
+        }
+
+        // Update filter buttons
+        document.querySelectorAll('.task-filter-btn').forEach(btn => {
+          const active = btn.dataset.taskFilter === currentTaskFilter;
+          btn.className = active
+            ? 'task-filter-btn px-3 py-1 rounded-full text-xs font-semibold transition bg-[#1967D2] text-white'
+            : 'task-filter-btn px-3 py-1 rounded-full text-xs font-semibold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
+        });
+
+        // Update dropdown label
+        document.getElementById('menuToggleCompletedText').textContent = state.settings.showCompleted
+          ? 'ซ่อนงานที่เสร็จแล้ว'
+          : 'แสดงงานที่เสร็จแล้ว';
+      }
+
+      function renderCalendar() {
+        const isTimetable = calendarMode === 'timetable';
+        document.getElementById('timetablePanel').classList.toggle('hidden', !isTimetable);
+        document.getElementById('monthPanel').classList.toggle('hidden', isTimetable);
+
+        document.getElementById('calModeTimetable').className = isTimetable
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1967D2] text-white transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        document.getElementById('calModeMonth').className = !isTimetable
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1967D2] text-white transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+
+        // Weekday tabs (Mon -> Sun order: 1,2,3,4,5,6,0)
+        const order = [1, 2, 3, 4, 5, 6, 0];
+        const todayDow = new Date().getDay();
+        const tabsEl = document.getElementById('weekdayTabs');
+        tabsEl.innerHTML = order.map(d => {
+          const active = d === selectedWeekday;
+          const count = state.classes.filter(c => Number(c.day) === d).length;
+          const isToday = d === todayDow;
+          return `
+            <button type="button" data-weekday="${d}" class="flex-1 min-w-[52px] py-2 px-2 rounded-2xl flex flex-col items-center gap-0.5 transition ${active ? 'bg-[#1967D2] text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50'}">
+              <span class="text-xs font-bold">${THAI_DAYS_SHORT[d]}</span>
+              <span class="text-[10px] ${active ? 'text-blue-100' : 'text-slate-400'}">${count > 0 ? `${count} คาบ` : (isToday ? 'วันนี้' : '-')}</span>
+            </button>
+          `;
+        }).join('');
+
+        document.getElementById('selectedWeekdayTitle').textContent = `${THAI_DAYS_FULL[selectedWeekday]}${selectedWeekday === todayDow ? ' (วันนี้)' : ''}`;
+        const dayClasses = state.classes
+          .filter(c => Number(c.day) === selectedWeekday)
+          .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+        const dayListEl = document.getElementById('weekdayClassesList');
+        if (dayClasses.length === 0) {
+          dayListEl.innerHTML = `<div class="card-soft p-6 text-center text-sm text-slate-500">ไม่มีคาบเรียนใน${THAI_DAYS_FULL[selectedWeekday]}</div>`;
+        } else {
+          dayListEl.innerHTML = dayClasses.map(createClassCardHTML).join('');
+        }
+
+        // Month grid
+        document.getElementById('monthYearLabel').textContent = `${THAI_MONTHS_FULL[calViewMonth]} ${calViewYear + 543}`;
+        const firstDay = new Date(calViewYear, calViewMonth, 1).getDay();
+        const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+        const todayISO = toISODate(new Date());
+
+        const taskDatesMap = {};
+        state.tasks.forEach(t => {
+          if (!taskDatesMap[t.dueDate]) taskDatesMap[t.dueDate] = { pending: 0, done: 0 };
+          if (t.completed) taskDatesMap[t.dueDate].done++;
+          else taskDatesMap[t.dueDate].pending++;
+        });
+
+        let gridHTML = '';
+        for (let i = 0; i < firstDay; i++) {
+          gridHTML += `<div class="h-10"></div>`;
+        }
+        for (let day = 1; day <= daysInMonth; day++) {
+          const iso = `${calViewYear}-${String(calViewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const isSelected = iso === selectedCalDateISO;
+          const isToday = iso === todayISO;
+          const info = taskDatesMap[iso];
+          const dot = info
+            ? `<span class="w-1.5 h-1.5 rounded-full ${info.pending > 0 ? (isSelected ? 'bg-amber-300' : 'bg-orange-500') : (isSelected ? 'bg-emerald-300' : 'bg-emerald-500')}"></span>`
+            : `<span class="w-1.5 h-1.5"></span>`;
+
+          gridHTML += `
+            <button type="button" data-cal-date="${iso}" class="h-10 rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold transition ${
+              isSelected
+                ? 'bg-[#1967D2] text-white shadow-sm'
+                : isToday
+                  ? 'bg-blue-50 text-[#1967D2] ring-1 ring-blue-200'
+                  : 'text-slate-700 hover:bg-slate-100'
+            }">
+              <span>${day}</span>
+              ${dot}
+            </button>
+          `;
+        }
+        document.getElementById('monthDaysGrid').innerHTML = gridHTML;
+
+        // Tasks for selected date
+        const parts = selectedCalDateISO.split('-').map(Number);
+        const selDateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+        document.getElementById('selectedDateTasksTitle').textContent = `งานวันที่ ${formatThaiDateShort(selDateObj)}`;
+
+        const dateTasks = state.tasks.filter(t => t.dueDate === selectedCalDateISO);
+        const dateTasksEl = document.getElementById('selectedDateTasksList');
+        if (dateTasks.length === 0) {
+          dateTasksEl.innerHTML = `<div class="p-5 text-center text-xs text-slate-500">ไม่มีกำหนดส่งงานในวันนี้</div>`;
+        } else {
+          dateTasksEl.innerHTML = dateTasks.map(createTaskRowHTML).join('');
+        }
+      }
+
+      function renderSettings() {
+        document.getElementById('inputStudentName').value = state.profile.name || '';
+        document.getElementById('inputStudentClass').value = state.profile.className || '';
+        const toggleBtn = document.getElementById('toggleShowCompleted');
+        const on = Boolean(state.settings.showCompleted);
+        toggleBtn.setAttribute('aria-checked', String(on));
+        toggleBtn.className = on
+          ? 'w-12 h-7 rounded-full bg-[#1967D2] p-1 transition flex items-center justify-end'
+          : 'w-12 h-7 rounded-full bg-slate-300 p-1 transition flex items-center justify-start';
+
+        const drawerSummary = document.getElementById('drawerUserSummary');
+        if (state.profile.name) {
+          drawerSummary.textContent = `${state.profile.name}${state.profile.className ? ' • ' + state.profile.className : ''}`;
+        } else {
+          drawerSummary.textContent = 'ผู้ช่วยจัดตารางเรียนและงานที่ต้องทำ';
+        }
+      }
+
+      function renderNav() {
+        document.getElementById('viewHome').classList.toggle('hidden', currentTab !== 'home');
+        document.getElementById('viewCalendar').classList.toggle('hidden', currentTab !== 'calendar');
+        document.getElementById('viewSettings').classList.toggle('hidden', currentTab !== 'settings');
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const active = btn.dataset.nav === currentTab;
+          btn.className = active
+            ? 'nav-tab flex flex-col items-center justify-center gap-0.5 text-[#1967D2]'
+            : 'nav-tab flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-slate-800';
+          const span = btn.querySelector('span');
+          if (span) {
+            span.className = active ? 'text-[11px] font-bold' : 'text-[11px] font-medium';
+          }
+        });
+      }
+
+      function renderAll() {
+        renderNav();
+        renderHome();
+        renderCalendar();
+        renderSettings();
+        renderIcons();
+      }
+
+      // Editor Modal Helpers
+      function openEditor(type, item = null, defaults = {}) {
+        const modal = document.getElementById('editorModal');
+        const titleEl = document.getElementById('editorModalTitle');
+        const tabsEl = document.getElementById('editorTypeTabs');
+        const taskForm = document.getElementById('taskForm');
+        const classForm = document.getElementById('classForm');
+
+        tabsEl.classList.toggle('hidden', Boolean(item));
+        switchEditorTab(type);
+
+        if (type === 'task') {
+          titleEl.textContent = item ? 'แก้ไขงานที่ต้องทำ' : 'เพิ่มงานที่ต้องทำ';
+          document.getElementById('taskEditId').value = item ? item.id : '';
+          document.getElementById('taskTitle').value = item ? item.title : '';
+          document.getElementById('taskDueDate').value = item ? item.dueDate : (defaults.dueDate || toISODate(addDays(new Date(), 1)));
+          document.getElementById('taskDueTime').value = item ? item.dueTime : '18:00';
+          document.getElementById('taskNote').value = item ? (item.note || '') : '';
+          document.getElementById('btnDeleteTask').classList.toggle('hidden', !item);
+        } else {
+          titleEl.textContent = item ? 'แก้ไขคาบเรียน' : 'เพิ่มคาบเรียน';
+          document.getElementById('classEditId').value = item ? item.id : '';
+          document.getElementById('classSubject').value = item ? item.subject : '';
+          document.getElementById('classTime').value = item ? item.time : '08:30';
+          document.getElementById('classDay').value = item ? String(item.day) : String(defaults.day !== undefined ? defaults.day : new Date().getDay());
+          document.getElementById('classRoom').value = item ? item.room : '';
+          document.getElementById('btnDeleteClass').classList.toggle('hidden', !item);
+        }
+
+        modal.classList.remove('hidden');
+        renderIcons();
+      }
+
+      function switchEditorTab(type) {
+        const isTask = type === 'task';
+        document.getElementById('taskForm').classList.toggle('hidden', !isTask);
+        document.getElementById('classForm').classList.toggle('hidden', isTask);
+        document.getElementById('tabEditorTask').className = isTask
+          ? 'py-2 rounded-lg text-sm font-semibold bg-white text-[#1967D2] shadow-sm transition'
+          : 'py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+        document.getElementById('tabEditorClass').className = !isTask
+          ? 'py-2 rounded-lg text-sm font-semibold bg-white text-[#1967D2] shadow-sm transition'
+          : 'py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+        if (!document.getElementById('taskEditId').value && !document.getElementById('classEditId').value) {
+          document.getElementById('editorModalTitle').textContent = isTask ? 'เพิ่มงานที่ต้องทำ' : 'เพิ่มคาบเรียน';
+        }
+      }
+
+      function closeEditor() {
+        document.getElementById('editorModal').classList.add('hidden');
+      }
+
+      function openNotifications() {
+        const listEl = document.getElementById('notifList');
+        const now = new Date();
+        const todayClasses = state.classes
+          .filter(c => Number(c.day) === now.getDay())
+          .sort((a, b) => a.time.localeCompare(b.time));
+        const pendingTasks = state.tasks
+          .filter(t => !t.completed)
+          .sort((a, b) => `${a.dueDate} ${a.dueTime}`.localeCompare(`${b.dueDate} ${b.dueTime}`));
+
+        const items = [];
+        pendingTasks.forEach(t => {
+          const info = formatTaskDueBadge(t);
+          items.push(`
+            <div class="p-3.5 rounded-2xl ${info.overdue ? 'bg-rose-50 border border-rose-100' : 'bg-amber-50/70 border border-amber-100'} flex items-start gap-3">
+              <div class="w-8 h-8 rounded-xl ${info.overdue ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-600'} flex items-center justify-center flex-shrink-0">
+                <i data-lucide="alert-circle" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-bold text-slate-800 truncate">${escapeHTML(t.title)}</div>
+                <div class="text-xs ${info.overdue ? 'text-rose-600' : 'text-amber-700'} mt-0.5">กำหนดส่ง: ${escapeHTML(info.full)}</div>
+              </div>
+            </div>
+          `);
+        });
+
+        todayClasses.forEach(c => {
+          items.push(`
+            <div class="p-3.5 rounded-2xl bg-blue-50/60 border border-blue-100 flex items-start gap-3">
+              <div class="w-8 h-8 rounded-xl bg-blue-100 text-[#1967D2] flex items-center justify-center flex-shrink-0">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-bold text-slate-800 truncate">คาบเรียนวันนี้: ${escapeHTML(c.subject)}</div>
+                <div class="text-xs text-slate-600 mt-0.5">เวลา ${escapeHTML(c.time)} น. • ${escapeHTML(c.room)}</div>
+              </div>
+            </div>
+          `);
+        });
+
+        listEl.innerHTML = items.length > 0
+          ? items.join('')
+          : `<div class="py-8 text-center text-sm text-slate-500">ไม่มีการแจ้งเตือนใหม่ในขณะนี้</div>`;
+
+        document.getElementById('notifModal').classList.remove('hidden');
+        renderIcons();
+      }
+
+      // Event Listeners
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentTab = btn.dataset.nav;
+          renderAll();
+        });
+      });
+
+      document.getElementById('btnFabAdd').addEventListener('click', () => {
+        openEditor('task');
+      });
+
+      document.getElementById('btnQuickAddClass').addEventListener('click', () => openEditor('class', null, { day: new Date().getDay() }));
+      document.getElementById('btnQuickAddTask').addEventListener('click', () => openEditor('task'));
+
+      // Delegated clicks inside main content
+      document.getElementById('mainContent').addEventListener('click', (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-task]');
+        if (toggleBtn) {
+          const id = toggleBtn.dataset.toggleTask;
+          const task = state.tasks.find(t => t.id === id);
+          if (task) {
+            task.completed = !task.completed;
+            saveState();
+            renderAll();
+            showToast(task.completed ? 'ทำเครื่องหมายเสร็จแล้ว ✓' : 'เปลี่ยนกลับเป็นงานค้างแล้ว');
+          }
+          return;
+        }
+
+        const editTaskEl = e.target.closest('[data-edit-task]');
+        if (editTaskEl) {
+          const task = state.tasks.find(t => t.id === editTaskEl.dataset.editTask);
+          if (task) openEditor('task', task);
+          return;
+        }
+
+        const editClassEl = e.target.closest('[data-edit-class]');
+        if (editClassEl) {
+          const cls = state.classes.find(c => c.id === editClassEl.dataset.editClass);
+          if (cls) openEditor('class', cls);
+          return;
+        }
+
+        const filterBtn = e.target.closest('.task-filter-btn');
+        if (filterBtn) {
+          currentTaskFilter = filterBtn.dataset.taskFilter;
+          renderAll();
+          return;
+        }
+
+        const weekdayBtn = e.target.closest('[data-weekday]');
+        if (weekdayBtn) {
+          selectedWeekday = Number(weekdayBtn.dataset.weekday);
+          renderCalendar();
+          renderIcons();
+          return;
+        }
+
+        const calDateBtn = e.target.closest('[data-cal-date]');
+        if (calDateBtn) {
+          selectedCalDateISO = calDateBtn.dataset.calDate;
+          renderCalendar();
+          renderIcons();
+          return;
+        }
+
+        if (e.target.closest('#btnEmptyAddClass')) {
+          openEditor('class', null, { day: new Date().getDay() });
+          return;
+        }
+
+        if (e.target.closest('#btnEmptyAddTask')) {
+          openEditor('task');
+          return;
+        }
+      });
+
+      // Editor tabs & forms
+      document.getElementById('tabEditorTask').addEventListener('click', () => switchEditorTab('task'));
+      document.getElementById('tabEditorClass').addEventListener('click', () => switchEditorTab('class'));
+      document.getElementById('btnCloseEditor').addEventListener('click', closeEditor);
+      document.getElementById('editorModal').addEventListener('click', (e) => {
+        if (e.target.id === 'editorModal') closeEditor();
+      });
+
+      document.getElementById('taskForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('taskEditId').value;
+        const title = document.getElementById('taskTitle').value.trim();
+        const dueDate = document.getElementById('taskDueDate').value;
+        const dueTime = document.getElementById('taskDueTime').value || '18:00';
+        const note = document.getElementById('taskNote').value.trim();
+        if (!title || !dueDate) return;
+
+        if (editId) {
+          const idx = state.tasks.findIndex(t => t.id === editId);
+          if (idx !== -1) {
+            state.tasks[idx] = { ...state.tasks[idx], title, dueDate, dueTime, note };
+          }
+          showToast('อัปเดตงานเรียบร้อยแล้ว');
+        } else {
+          state.tasks.unshift({
+            id: 't_' + Date.now(),
+            title,
+            dueDate,
+            dueTime,
+            note,
+            completed: false
+          });
+          showToast('เพิ่มงานใหม่เรียบร้อยแล้ว');
+        }
+        saveState();
+        closeEditor();
+        renderAll();
+      });
+
+      document.getElementById('btnDeleteTask').addEventListener('click', () => {
+        const editId = document.getElementById('taskEditId').value;
+        if (!editId) return;
+        state.tasks = state.tasks.filter(t => t.id !== editId);
+        saveState();
+        closeEditor();
+        renderAll();
+        showToast('ลบรายการงานแล้ว');
+      });
+
+      document.getElementById('classForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('classEditId').value;
+        const subject = document.getElementById('classSubject').value.trim();
+        const time = document.getElementById('classTime').value || '08:30';
+        const day = Number(document.getElementById('classDay').value);
+        const room = document.getElementById('classRoom').value.trim();
+        if (!subject || !room) return;
+
+        if (editId) {
+          const idx = state.classes.findIndex(c => c.id === editId);
+          if (idx !== -1) {
+            state.classes[idx] = { ...state.classes[idx], subject, time, day, room };
+          }
+          showToast('อัปเดตคาบเรียนเรียบร้อยแล้ว');
+        } else {
+          state.classes.push({
+            id: 'c_' + Date.now(),
+            subject,
+            time,
+            day,
+            room
+          });
+          showToast('เพิ่มคาบเรียนเรียบร้อยแล้ว');
+        }
+        saveState();
+        closeEditor();
+        renderAll();
+      });
+
+      document.getElementById('btnDeleteClass').addEventListener('click', () => {
+        const editId = document.getElementById('classEditId').value;
+        if (!editId) return;
+        state.classes = state.classes.filter(c => c.id !== editId);
+        saveState();
+        closeEditor();
+        renderAll();
+        showToast('ลบคาบเรียนแล้ว');
+      });
+
+      // Calendar controls
+      document.getElementById('calModeTimetable').addEventListener('click', () => {
+        calendarMode = 'timetable';
+        renderCalendar();
+        renderIcons();
+      });
+      document.getElementById('calModeMonth').addEventListener('click', () => {
+        calendarMode = 'month';
+        renderCalendar();
+        renderIcons();
+      });
+      document.getElementById('btnAddClassForDay').addEventListener('click', () => {
+        openEditor('class', null, { day: selectedWeekday });
+      });
+      document.getElementById('btnAddTaskForDate').addEventListener('click', () => {
+        openEditor('task', null, { dueDate: selectedCalDateISO });
+      });
+      document.getElementById('btnPrevMonth').addEventListener('click', () => {
+        calViewMonth--;
+        if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+        renderCalendar();
+        renderIcons();
+      });
+      document.getElementById('btnNextMonth').addEventListener('click', () => {
+        calViewMonth++;
+        if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+        renderCalendar();
+        renderIcons();
+      });
+
+      // Drawer
+      function closeDrawer() {
+        document.getElementById('drawerBackdrop').classList.add('hidden');
+      }
+      document.getElementById('btnOpenDrawer').addEventListener('click', () => {
+        document.getElementById('drawerBackdrop').classList.remove('hidden');
+        renderIcons();
+      });
+      document.getElementById('btnCloseDrawer').addEventListener('click', closeDrawer);
+      document.getElementById('drawerOutside').addEventListener('click', closeDrawer);
+      document.querySelectorAll('.drawer-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentTab = btn.dataset.drawerNav;
+          closeDrawer();
+          renderAll();
+        });
+      });
+      document.getElementById('drawerAddClass').addEventListener('click', () => {
+        closeDrawer();
+        openEditor('class', null, { day: new Date().getDay() });
+      });
+      document.getElementById('drawerAddTask').addEventListener('click', () => {
+        closeDrawer();
+        openEditor('task');
+      });
+
+      // Dropdown menu
+      const moreDropdown = document.getElementById('moreDropdown');
+      document.getElementById('btnMoreMenu').addEventListener('click', (e) => {
+        e.stopPropagation();
+        moreDropdown.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!moreDropdown.classList.contains('hidden') && !moreDropdown.contains(e.target)) {
+          moreDropdown.classList.add('hidden');
+        }
+      });
+      document.getElementById('menuAddClass').addEventListener('click', () => {
+        moreDropdown.classList.add('hidden');
+        openEditor('class', null, { day: new Date().getDay() });
+      });
+      document.getElementById('menuAddTask').addEventListener('click', () => {
+        moreDropdown.classList.add('hidden');
+        openEditor('task');
+      });
+      document.getElementById('menuToggleCompleted').addEventListener('click', () => {
+        moreDropdown.classList.add('hidden');
+        state.settings.showCompleted = !state.settings.showCompleted;
+        saveState();
+        renderAll();
+      });
+      document.getElementById('menuInstallGuide').addEventListener('click', () => {
+        moreDropdown.classList.add('hidden');
+        document.getElementById('installModal').classList.remove('hidden');
+        renderIcons();
+      });
+
+      // Notifications
+      document.getElementById('btnNotifications').addEventListener('click', openNotifications);
+      document.getElementById('btnCloseNotif').addEventListener('click', () => {
+        document.getElementById('notifModal').classList.add('hidden');
+      });
+      document.getElementById('notifModal').addEventListener('click', (e) => {
+        if (e.target.id === 'notifModal') document.getElementById('notifModal').classList.add('hidden');
+      });
+
+      // Install Guide Modal
+      document.getElementById('btnOpenInstallModal').addEventListener('click', () => {
+        document.getElementById('installModal').classList.remove('hidden');
+        renderIcons();
+      });
+      document.getElementById('btnCloseInstall').addEventListener('click', () => {
+        document.getElementById('installModal').classList.add('hidden');
+      });
+      document.getElementById('btnConfirmInstallClose').addEventListener('click', () => {
+        document.getElementById('installModal').classList.add('hidden');
+      });
+      document.getElementById('installModal').addEventListener('click', (e) => {
+        if (e.target.id === 'installModal') document.getElementById('installModal').classList.add('hidden');
+      });
+
+      // Settings actions
+      document.getElementById('btnSaveProfile').addEventListener('click', () => {
+        state.profile.name = document.getElementById('inputStudentName').value.trim();
+        state.profile.className = document.getElementById('inputStudentClass').value.trim();
+        saveState();
+        renderAll();
+        showToast('บันทึกข้อมูลนักเรียนแล้ว');
+      });
+
+      document.getElementById('toggleShowCompleted').addEventListener('click', () => {
+        state.settings.showCompleted = !state.settings.showCompleted;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btnExportData').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `reandee-backup-${toISODate(new Date())}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('ส่งออกไฟล์สำรองข้อมูลแล้ว');
+      });
+
+      document.getElementById('inputImportFile').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            if (Array.isArray(parsed.classes) && Array.isArray(parsed.tasks)) {
+              state = {
+                profile: parsed.profile || { name: '', className: '' },
+                settings: parsed.settings || { showCompleted: true },
+                classes: parsed.classes,
+                tasks: parsed.tasks
+              };
+              saveState();
+              renderAll();
+              showToast('นำเข้าข้อมูลเรียบร้อยแล้ว');
+            } else {
+              showToast('รูปแบบไฟล์ไม่ถูกต้อง');
+            }
+          } catch (err) {
+            showToast('ไม่สามารถอ่านไฟล์ JSON ได้');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Reset Confirmation
+      document.getElementById('btnResetData').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.remove('hidden');
+        renderIcons();
+      });
+      document.getElementById('btnCancelReset').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+      });
+      document.getElementById('btnConfirmReset').addEventListener('click', () => {
+        state = createDefaultState();
+        saveState();
+        document.getElementById('confirmModal').classList.add('hidden');
+        renderAll();
+        showToast('รีเซ็ตข้อมูลเริ่มต้นแล้ว');
+      });
+
+      // PWA Install Prompt Hook
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        document.getElementById('btnPwaInstall').classList.remove('hidden');
+      });
+
+      document.getElementById('btnPwaInstall').addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        document.getElementById('btnPwaInstall').classList.add('hidden');
+      });
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
